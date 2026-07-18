@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ркн слишком жирный</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=PT+Sans:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#ECE3C7;
+    --paper-dark:#DED2A9;
+    --ink:#231F16;
+    --ink-soft:#4b4530;
+    --stamp:#A31621;
+    --stamp-dark:#7A1019;
+    --gold:#B8860B;
+    --gold-light:#E0B23A;
+    --concrete:#8A8168;
+    --concrete-dark:#5C5540;
+    --crack:#231F16;
+    --ledger:#3C6E47;
+    --shadow: rgba(35,31,22,.35);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 20% 10%, #f4ecd2 0%, var(--paper) 45%, var(--paper-dark) 100%);
+    font-family:'PT Sans', sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:20px;
+  }
+
+  .app{
+    width:100%;
+    max-width:1000px;
+    background:var(--paper);
+    border:3px solid var(--ink);
+    box-shadow:8px 8px 0 var(--shadow);
+    position:relative;
+    will-change:transform;
+  }
+
+  /* Short, one-shot pulses instead of infinite shake -> no flicker */
+  .pulse-1{ animation: pulse1 .28s ease; }
+  .pulse-2{ animation: pulse2 .32s ease; }
+  .pulse-3{ animation: pulse3 .38s ease; }
+  @keyframes pulse1{
+    0%{transform:translate(0,0);}
+    30%{transform:translate(1px,-1px);}
+    60%{transform:translate(-1px,1px);}
+    100%{transform:translate(0,0);}
+  }
+  @keyframes pulse2{
+    0%{transform:translate(0,0);}
+    20%{transform:translate(2px,-2px);}
+    45%{transform:translate(-3px,1px);}
+    70%{transform:translate(2px,1px);}
+    100%{transform:translate(0,0);}
+  }
+  @keyframes pulse3{
+    0%{transform:translate(0,0);}
+    15%{transform:translate(4px,-3px);}
+    35%{transform:translate(-5px,2px);}
+    55%{transform:translate(4px,3px);}
+    75%{transform:translate(-3px,-2px);}
+    100%{transform:translate(0,0);}
+  }
+
+  .vignette{
+    position:absolute; inset:0;
+    pointer-events:none;
+    background:radial-gradient(circle, rgba(163,22,33,0) 55%, rgba(163,22,33,.35) 100%);
+    opacity:0;
+    z-index:40;
+  }
+  .vignette.flash{ animation: vignetteFlash .4s ease-out; }
+  @keyframes vignetteFlash{
+    0%{opacity:.8;}
+    100%{opacity:0;}
+  }
+
+  /* ===== HEADER ===== */
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:14px 20px;
+    background:var(--ink);
+    color:var(--paper);
+    border-bottom:3px solid var(--stamp);
+  }
+  header .title-block{display:flex; align-items:center; gap:12px;}
+  .seal{
+    width:46px;height:46px;border-radius:50%;
+    border:3px solid var(--gold-light);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Oswald',sans-serif;font-weight:700;font-size:13px;
+    color:var(--gold-light);
+    flex:none;
+    text-align:center;
+    line-height:1.05;
+  }
+  header h1{
+    font-family:'Oswald',sans-serif;
+    font-size:19px;
+    letter-spacing:.5px;
+    margin:0;
+    text-transform:uppercase;
+  }
+  header p{
+    margin:2px 0 0;
+    font-size:11px;
+    opacity:.75;
+    letter-spacing:.5px;
+  }
+  .rank-badge{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    background:var(--stamp);
+    padding:6px 10px;
+    border:1px solid var(--gold-light);
+    white-space:nowrap;
+  }
+
+  /* ===== TICKER ===== */
+  .ticker{
+    background:var(--stamp-dark);
+    color:#fff2d8;
+    overflow:hidden;
+    white-space:nowrap;
+    border-bottom:2px solid var(--ink);
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    padding:5px 0;
+  }
+  .ticker-track{
+    display:inline-block;
+    padding-left:100%;
+    animation: tickerMove 42s linear infinite;
+    will-change:transform;
+  }
+  .ticker-track span{ margin-right:48px; }
+  @keyframes tickerMove{
+    0%{ transform:translateX(0); }
+    100%{ transform:translateX(-100%); }
+  }
+
+  /* ===== MAIN LAYOUT ===== */
+  .main{
+    display:grid;
+    grid-template-columns:1.15fr 1fr;
+  }
+  @media(max-width:720px){ .main{grid-template-columns:1fr;} }
+
+  /* ---- STAGE (left) ---- */
+  .stage{
+    position:relative;
+    background:
+      linear-gradient(var(--concrete), var(--concrete-dark));
+    border-right:3px solid var(--ink);
+    min-height:520px;
+    overflow:hidden;
+  }
+  .stamp-wall{
+    position:absolute; inset:0;
+    overflow:hidden;
+    contain:strict;
+  }
+  .stamp-mark{
+    position:absolute;
+    font-family:'Oswald',sans-serif;
+    font-weight:700;
+    font-size:12px;
+    color:var(--stamp);
+    border:2px solid var(--stamp);
+    background:rgba(236,227,199,.28);
+    padding:2px 6px;
+    border-radius:3px;
+    text-transform:uppercase;
+    opacity:0;
+    transform:rotate(var(--r,0deg));
+    white-space:nowrap;
+    animation: stampFade .5s ease-out forwards;
+  }
+  @keyframes stampFade{
+    from{ opacity:0; }
+    to{ opacity:.55; }
+  }
+
+  .crack{
+    position:absolute;
+    pointer-events:none;
+    stroke:var(--crack);
+    fill:none;
+    opacity:0;
+    transition:opacity .6s ease;
+  }
+  .crack.show{opacity:.55;}
+
+  .floor{
+    position:absolute;
+    left:0; right:0; bottom:0; height:64px;
+    background:linear-gradient(var(--concrete-dark), #2c2818);
+    border-top:3px solid var(--ink);
+  }
+
+  .offshore{
+    position:absolute;
+    right:10px; top:10px;
+    width:96px;
+    background:rgba(20,17,10,.55);
+    border:1px solid var(--gold-light);
+    padding:6px 8px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:9px;
+    color:var(--gold-light);
+    z-index:4;
+  }
+  .offshore .bar{
+    height:6px; background:#2c2818; margin-top:4px; overflow:hidden;
+    border:1px solid var(--gold-light);
+  }
+  .offshore .fill{
+    height:100%; width:0%;
+    background:linear-gradient(90deg, var(--gold), var(--gold-light));
+    transition:width .3s ease;
+  }
+
+  .clerk-wrap{
+    position:absolute;
+    left:50%; bottom:62px;
+    transform:translateX(-50%);
+    display:flex; flex-direction:column; align-items:center;
+    z-index:3;
+  }
+  .clerk{
+    position:relative;
+    transform:scale(var(--fat, 1));
+    transform-origin:bottom center;
+    transition:transform .35s cubic-bezier(.34,1.56,.64,1);
+  }
+  .clerk .chair-legs{
+    position:absolute; bottom:-8px; left:50%; transform:translateX(-50%);
+    width:70px; display:flex; justify-content:space-between;
+  }
+  .chair-leg{width:6px;height:22px;background:#2c2818;}
+
+  .clerk .body{
+    width:120px;height:110px;
+    background:radial-gradient(circle at 35% 30%, #2f5f8a, #1c3f5c);
+    border:3px solid var(--ink);
+    border-radius:50% 50% 46% 46%;
+    position:relative;
+  }
+  .clerk .belt{
+    position:absolute; left:0; right:0; bottom:18px;
+    height:8px; background:var(--ink);
+  }
+  .clerk .chain{
+    position:absolute; left:50%; top:8px; transform:translateX(-50%);
+    width:46px; height:16px;
+    border:3px solid var(--gold-light);
+    border-top:none;
+    border-radius:0 0 40px 40px;
+    opacity:0;
+  }
+  .clerk .medals{
+    position:absolute; top:34px; left:14px;
+    display:flex; gap:4px; flex-wrap:wrap; width:60px;
+  }
+  .medal{
+    width:11px;height:11px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, var(--gold-light), var(--gold));
+    border:1px solid var(--ink);
+  }
+  .clerk .head{
+    width:64px;height:60px;
+    background:radial-gradient(circle at 35% 30%, #e8c39e, #c99a6b);
+    border:3px solid var(--ink);
+    border-radius:50%;
+    position:absolute; left:50%; top:-38px; transform:translateX(-50%);
+  }
+  .clerk .head::after{
+    content:"";
+    position:absolute; top:22px; left:10px; width:44px; height:4px;
+    background:var(--ink); border-radius:2px;
+  }
+  .clerk .glasses{
+    position:absolute; top:26px; left:8px; width:48px; height:12px;
+    display:none;
+  }
+  .clerk .glasses::before, .clerk .glasses::after{
+    content:""; position:absolute; top:0; width:18px; height:12px;
+    border:2px solid var(--ink); border-radius:3px;
+    background:rgba(0,0,0,.35);
+  }
+  .clerk .glasses::before{ left:0; }
+  .clerk .glasses::after{ right:0; }
+  .clerk .mouth{
+    position:absolute; left:50%; top:44px; transform:translateX(-50%);
+    width:22px; height:4px; background:var(--ink); border-radius:2px;
+  }
+  .clerk .cap{
+    position:absolute; top:-58px; left:50%; transform:translateX(-50%);
+    width:70px; height:26px;
+    background:var(--stamp-dark);
+    border:2px solid var(--ink);
+    border-radius:6px 6px 2px 2px;
+  }
+  .clerk .cap::after{
+    content:"";
+    position:absolute; top:-8px; left:50%; transform:translateX(-50%);
+    width:26px;height:16px;border-radius:50%;
+    background:var(--gold-light); border:2px solid var(--ink);
+  }
+  .clerk .arm{
+    position:absolute; top:20px; width:20px;height:52px;
+    background:#1c3f5c; border:3px solid var(--ink); border-radius:10px;
+  }
+  .clerk .arm.left{left:-16px; transform-origin:top center;}
+  .clerk .arm.left.stamping{ animation: stampArm .28s ease-out; }
+  .clerk .arm.right{right:-16px;}
+  @keyframes stampArm{
+    0%{transform:rotate(0deg);}
+    40%{transform:rotate(-24deg);}
+    100%{transform:rotate(0deg);}
+  }
+
+  .warn-text{
+    font-family:'JetBrains Mono', monospace;
+    color:#ffd7d7;
+    font-size:11px;
+    text-align:center;
+    margin-top:8px;
+    min-height:14px;
+    text-shadow:0 0 6px var(--stamp);
+  }
+
+  /* ---- PANEL (right) ---- */
+  .panel{
+    padding:16px 18px 12px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .stats{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:6px 10px;
+    background:#fff8e6;
+    border:1px solid var(--concrete);
+    padding:10px 12px;
+  }
+  .stats .k{color:var(--ink-soft);}
+  .stats .v{font-weight:700; color:var(--ledger);}
+  .stats .v.money::before{content:"₽ ";}
+
+  .big-btn{
+    position:relative;
+    background:var(--stamp);
+    color:#fff8e6;
+    border:3px solid var(--ink);
+    font-family:'Oswald', sans-serif;
+    font-size:22px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    padding:22px 10px;
+    cursor:pointer;
+    box-shadow:5px 5px 0 var(--shadow);
+    transition:transform .06s ease, box-shadow .06s ease;
+    user-select:none;
+  }
+  .big-btn:active{
+    transform:translate(4px,4px);
+    box-shadow:1px 1px 0 var(--shadow);
+    background:var(--stamp-dark);
+  }
+  .big-btn small{
+    display:block;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    letter-spacing:0;
+    text-transform:none;
+    opacity:.8;
+    margin-top:4px;
+  }
+
+  .log{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    background:#fbf3dc;
+    border:1px solid var(--concrete);
+    height:130px;
+    overflow:hidden;
+    padding:8px 10px;
+    display:flex;
+    flex-direction:column;
+  }
+  .log div{
+    opacity:.9;
+    border-bottom:1px dashed #d8cba1;
+    padding-bottom:2px;
+    margin-bottom:2px;
+  }
+
+  /* ---- SHOP ---- */
+  .shop{
+    border-top:3px solid var(--ink);
+    padding:14px 18px 18px;
+    background:var(--paper-dark);
+  }
+  .shop h2{
+    font-family:'Oswald',sans-serif;
+    font-size:14px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    margin:0 0 10px;
+    color:var(--ink);
+  }
+  .shop-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(230px,1fr));
+    gap:10px;
+  }
+  .card{
+    background:#fff8e6;
+    border:1px solid var(--ink);
+    padding:10px 12px;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  .card h3{
+    margin:0;
+    font-size:13px;
+    font-family:'Oswald',sans-serif;
+    text-transform:uppercase;
+  }
+  .card p{
+    margin:0;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    min-height:44px;
+  }
+  .card .row{
+    display:flex; align-items:center; justify-content:space-between;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+  }
+  .card button{
+    font-family:'JetBrains Mono', monospace;
+    background:var(--ledger);
+    color:#fff8e6;
+    border:2px solid var(--ink);
+    padding:6px 10px;
+    cursor:pointer;
+    font-size:11px;
+    text-transform:uppercase;
+  }
+  .card button:disabled{
+    background:#a8a48c;
+    cursor:not-allowed;
+  }
+  .card .count{color:var(--stamp); font-weight:700;}
+
+  footer.legal{
+    font-family:'JetBrains Mono', monospace;
+    font-size:9.5px;
+    color:var(--ink-soft);
+    text-align:center;
+    padding:8px 10px 14px;
+    opacity:.7;
+  }
+
+  /* ---- MODALS ---- */
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(20,17,10,.72);
+    display:flex; align-items:center; justify-content:center;
+    z-index:50;
+    padding:16px;
+  }
+  .overlay.hidden{display:none;}
+  .modal{
+    background:var(--paper);
+    border:3px solid var(--ink);
+    box-shadow:8px 8px 0 var(--shadow);
+    max-width:480px;
+    padding:22px 24px;
+  }
+  .modal h2{
+    font-family:'Oswald', sans-serif;
+    text-transform:uppercase;
+    color:var(--stamp);
+    margin-top:0;
+    font-size:19px;
+  }
+  .modal p{ font-size:13.5px; line-height:1.5; color:var(--ink-soft);}
+  .modal button.start{
+    margin-top:8px;
+    width:100%;
+    background:var(--stamp);
+    color:#fff8e6;
+    border:3px solid var(--ink);
+    font-family:'Oswald',sans-serif;
+    text-transform:uppercase;
+    font-size:15px;
+    padding:12px;
+    cursor:pointer;
+    box-shadow:4px 4px 0 var(--shadow);
+  }
+  .modal button.start:active{ transform:translate(3px,3px); box-shadow:1px 1px 0 var(--shadow);}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <div class="vignette" id="vignette"></div>
+
+  <header>
+    <div class="title-block">
+      <div class="seal">РК<br>Н</div>
+      <div>
+        <h1>Роскомнадзор представляет: «Всё под контролем»</h1>
+        <p>Симулятор ревностного сотрудника — рабочее место №0451, 6-й этаж, без окон (заблокированы)</p>
+      </div>
+    </div>
+    <div class="rank-badge" id="rankBadge">Специалист 3 категории</div>
+  </header>
+
+  <div class="ticker">
+    <div class="ticker-track" id="tickerTrack"></div>
+  </div>
+
+  <div class="main">
+    <div class="stage" id="stage">
+      <div class="stamp-wall" id="stampWall"></div>
+
+      <div class="offshore">
+        офшорный фонд «Стабильность»
+        <div class="bar"><div class="fill" id="offshoreFill"></div></div>
+      </div>
+
+      <svg class="crack" id="crack1" style="left:6%;top:10%;width:140px;height:220px" viewBox="0 0 140 220">
+        <path d="M70 0 L60 60 L85 90 L55 140 L75 180 L50 220"/>
+      </svg>
+      <svg class="crack" id="crack2" style="right:4%;top:34%;width:160px;height:260px" viewBox="0 0 160 260">
+        <path d="M20 0 L60 50 L30 100 L90 150 L60 200 L100 260"/>
+      </svg>
+      <svg class="crack" id="crack3" style="left:38%;top:2%;width:100px;height:160px" viewBox="0 0 100 160">
+        <path d="M10 0 L40 40 L20 80 L55 120 L35 160"/>
+      </svg>
+
+      <div class="clerk-wrap">
+        <div class="clerk" id="clerk">
+          <div class="cap"></div>
+          <div class="head">
+            <div class="glasses" id="glasses"></div>
+            <div class="mouth"></div>
+          </div>
+          <div class="body">
+            <div class="chain" id="chain"></div>
+            <div class="medals" id="medals"></div>
+            <div class="belt"></div>
+          </div>
+          <div class="arm left" id="armLeft"></div>
+          <div class="arm right"></div>
+          <div class="chair-legs">
+            <div class="chair-leg"></div>
+            <div class="chair-leg"></div>
+          </div>
+        </div>
+        <div class="warn-text" id="warnText"></div>
+      </div>
+
+      <div class="floor"></div>
+    </div>
+
+    <div class="panel">
+      <div class="stats">
+        <div class="k">Баланс премий:</div><div class="v money" id="statMoney">0</div>
+        <div class="k">За клик:</div><div class="v" id="statClick">₽1</div>
+        <div class="k">В секунду:</div><div class="v" id="statAuto">₽0</div>
+        <div class="k">Заблокировано:</div><div class="v" id="statCount">0</div>
+      </div>
+
+      <button class="big-btn" id="blockBtn">
+        Заблокировать
+        <small>основание не требуется — приказ подписан немедленно</small>
+      </button>
+
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+
+  <div class="shop">
+    <h2>Отдел материального стимулирования</h2>
+    <div class="shop-grid" id="shopGrid"></div>
+  </div>
+
+  <footer class="legal">
+    Все совпадения с реальными ведомствами — исключительно ирония. Котёнок из вступления вымышленный и не пострадал по-настоящему (в отличие от интернета).
+  </footer>
+</div>
+
+<div class="overlay" id="introOverlay">
+  <div class="modal">
+    <h2>Срочная сводка</h2>
+    <p>Утро понедельника. На стол ложится рапорт: неизвестные «взломали» нейросеть-котёнка,
+    и та в приступе баги произнесла нехорошее слово. Котёнок признан пострадавшим.
+    Руководство в ярости и требует немедленно исключить повторение трагедии —
+    заблокировать всё, что теоретически могло быть к этому причастно. Список согласовывать не с кем: вы сами себе список.</p>
+    <p>Вы — рядовой, но крайне усердный сотрудник Роскомнадзора. За каждую блокировку положена премия.
+    На премию можно нанимать помощников и покупать более мощные бланки приказов.
+    Логика необязательна. Останавливаться нельзя. Дальше будет только хуже.</p>
+    <button class="start" id="startBtn">Приступить к службе</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="achOverlay">
+  <div class="modal">
+    <h2 id="achTitle">Здание не выдержало</h2>
+    <p id="achText"></p>
+    <button class="start" id="achCloseBtn">Продолжить службу</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const state = {
+    money: 0,
+    clickPower: 1,
+    autoIncome: 0,
+    blockedCount: 0,
+    level: 1,
+    offshore: 0
+  };
+
+  const ranks = [
+    "Специалист 3 категории",
+    "Специалист 2 категории",
+    "Специалист 1 категории",
+    "Старший специалист",
+    "Ведущий специалист",
+    "Начальник отдела блокировок",
+    "Заместитель руководителя территориального управления",
+    "Руководитель управления по надзору за всем подряд",
+    "Легенда Роскомнадзора",
+    "Живое воплощение статьи «за неуважение»",
+    "Чрезвычайный уполномоченный по атмосферным явлениям",
+    "Инстанция, стоящая выше физики"
+  ];
+
+  const warnings = {
+    6:"пол под креслом слегка поскрипывает…",
+    7:"стены дают трещины от объёма приказов",
+    8:"здание вибрирует от количества премий",
+    9:"НЕСУЩИЕ КОНСТРУКЦИИ НА ПРЕДЕЛЕ",
+    10:"КАБИНЕТ ДЕРЖИТСЯ НА ОДНОЙ ПЕЧАТИ И ОФШОРНОМ ОБАЯНИИ",
+    11:"НАЧАТА ПОПЫТКА СОГЛАСОВАТЬ ПОГОДУ",
+    12:"РЕЖИМ ПОЛНОГО ОТРИЦАНИЯ РЕАЛЬНОСТИ АКТИВЕН"
+  };
+
+  const targets = [
+    "Telegram (в шестой раз)", "YouTube", "Discord", "мемы с котиками",
+    "VPN №4271", "VPN №4272 (регистрируется быстрее, чем блокируется)",
+    "Wi-Fi соседей по площадке", "закон Ома",
+    "звук будильника", "смех в переговорке", "облака (буквально)",
+    "холодный чай в столовой", "хорошее настроение коллег",
+    "тень от дерева во дворе", "эхо в коридоре", "громкую икоту курьера",
+    "роутер бухгалтерии", "второй аккаунт бабушки", "воздух в опенспейсе",
+    "wi-fi у кота", "плейлист «для расслабления»", "капчу «я не робот»",
+    "уведомления с работы", "гифки с осуждающим взглядом",
+    "лунный календарь", "громкую клавиатуру Пал Палыча",
+    "детский смех в парке напротив", "запах кофе из соседнего кабинета",
+    "иностранный акцент диктора погоды", "слово «свобода» в чате поддержки",
+    "спам-звонки (случайно вместе со всей телефонией)",
+    "сайт госуслуг (по ошибке, исправим завтра)",
+    "собственный VPN, которым руководство пользуется в обед",
+    "здравый смысл", "презумпцию невиновности", "критику в комментариях",
+    "независимую журналистику", "жалобы на медленный интернет"
+  ];
+
+  // Unlocked once things get truly out of hand
+  const chaosTargets = [
+    "прогноз погоды целиком", "циклон «Борис» за несогласованный визит",
+    "предупреждение МЧС об урагане", "сирену гражданской обороны",
+    "экстренный выпуск новостей", "метеорит над Челябинском (опять)",
+    "землетрясение магнитудой 4.2 — недостаточно вежливое",
+    "северное сияние без разрешения на съёмку",
+    "объявление в лифте об эвакуации", "прогноз осадков на завтра",
+    "новостной сюжет про беспилотники", "паническую сирену раньше, чем её включили",
+    "восход солнца — по графику согласован неверно",
+    "гравитацию (рассматривается)", "само понятие чрезвычайной ситуации",
+	"Дроны в алексине"
+  ];
+
+  const upgrades = [
+    {
+      id:"intern", name:"Стажёр-осведомитель",
+      desc:"Строчит доносы сам, пока вы обедаете. +0.5 ₽/сек.",
+      baseCost:25, cost:25, mul:1.15, count:0,
+      apply(){ state.autoIncome += 0.5; }
+    },
+    {
+      id:"printer", name:"Скоростной принтер приказов",
+      desc:"Печатает основания задним числом. +1 ₽ за клик.",
+      baseCost:50, cost:50, mul:1.16, count:0,
+      apply(){ state.clickPower += 1; }
+    },
+    {
+      id:"dpi", name:"Коробка глубокой инспекции трафика",
+      desc:"Официально — для безопасности. По факту роняет заодно половину рунета. +2 ₽/сек.",
+      baseCost:150, cost:150, mul:1.17, count:0,
+      apply(){ state.autoIncome += 2; }
+    },
+    {
+      id:"compromat", name:"Личный шкаф компромата",
+      desc:"На каждого найдётся статья. +5 ₽ за клик.",
+      baseCost:400, cost:400, mul:1.18, count:0,
+      apply(){ state.clickPower += 5; }
+    },
+    {
+      id:"reestr", name:"Реестр «нежелательных» (уже не помещается на сервере)",
+      desc:"Пополняется быстрее, чем читается. +8 ₽/сек.",
+      baseCost:900, cost:900, mul:1.19, count:0,
+      apply(){ state.autoIncome += 8; }
+    },
+    {
+      id:"expert", name:"Штатный «эксперт-лингвист»",
+      desc:"Находит экстремизм в рецепте оливье. +14 ₽ за клик.",
+      baseCost:1600, cost:1600, mul:1.19, count:0,
+      apply(){ state.clickPower += 14; }
+    },
+    {
+      id:"sovereign", name:"Закон о «суверенном интернете»",
+      desc:"Работает примерно как суверенный wi-fi в лифте. +20 ₽/сек.",
+      baseCost:3200, cost:3200, mul:1.2, count:0,
+      apply(){ state.autoIncome += 20; }
+    },
+    {
+      id:"goldphone", name:"Служебный золотой смартфон",
+      desc:"Куплен на премии за блокировки. С него удобно листать всё запрещённое. +25 ₽ к клику и +15 ₽/сек.",
+      baseCost:2600, cost:2600, mul:1.2, count:0,
+      apply(){ state.clickPower += 25; state.autoIncome += 15; }
+    },
+    {
+      id:"meteo", name:"Отдел по согласованию атмосферных явлений",
+      desc:"Требует у циклонов подавать заявку за 10 дней. +40 ₽/сек.",
+      baseCost:6000, cost:6000, mul:1.21, count:0,
+      apply(){ state.autoIncome += 40; }
+    },
+    {
+      id:"decree", name:"Указ «О нежелательности реальности»",
+      desc:"Последний рубеж. +60 ₽ за клик и +60 ₽/сек.",
+      baseCost:12000, cost:12000, mul:1.22, count:0,
+      apply(){ state.clickPower += 60; state.autoIncome += 60; }
+    }
+  ];
+
+  const tickerHeadlines = [
+    "«Заблокировали не тот сервис» — уже 47-й раз подряд",
+    "Глава ведомства прокомментировал утечку данных из ведомства через VPN, который ведомство же и заблокировало",
+    "Штраф Google назначен в рублях, которые Google не признаёт",
+    "Отчёт: 94% заблокированных сайтов открываются с первого VPN из выдачи",
+    "Собственный сайт ведомства недоступен «в целях профилактики»",
+    "Новый рекорд: список запрещённого длиннее списка разрешённого",
+    "«Мы не блокируем интернет, мы его защищаем» — заявили из кабинета без интернета",
+    "Экспертиза признала экстремистским прогноз погоды на завтра",
+    "Сотрудник получил премию за блокировку собственного пропуска в здание",
+    "Пресс-служба назвала обрыв связи по всей стране «плановыми учениями»",
+    "Циклон «Борис» отказался согласовывать маршрут с ведомством",
+    "МЧС попросили ведомство не мешать во время реальных ЧС",
+    "Метеорит над Челябинском годы спустя всё ещё «рассматривается»",
+    "Ведомство предложило блокировать грозу «до выяснения источника»",
+	"Алексин — дроны опять были запрещенны"
+  ];
+
+  // ---------- DOM ----------
+  const el = {
+    money: document.getElementById("statMoney"),
+    click: document.getElementById("statClick"),
+    auto: document.getElementById("statAuto"),
+    count: document.getElementById("statCount"),
+    rank: document.getElementById("rankBadge"),
+    blockBtn: document.getElementById("blockBtn"),
+    log: document.getElementById("log"),
+    shopGrid: document.getElementById("shopGrid"),
+    stampWall: document.getElementById("stampWall"),
+    clerk: document.getElementById("clerk"),
+    medals: document.getElementById("medals"),
+    glasses: document.getElementById("glasses"),
+    chain: document.getElementById("chain"),
+    armLeft: document.getElementById("armLeft"),
+    app: document.getElementById("app"),
+    vignette: document.getElementById("vignette"),
+    warnText: document.getElementById("warnText"),
+    introOverlay: document.getElementById("introOverlay"),
+    startBtn: document.getElementById("startBtn"),
+    achOverlay: document.getElementById("achOverlay"),
+    achTitle: document.getElementById("achTitle"),
+    achText: document.getElementById("achText"),
+    achCloseBtn: document.getElementById("achCloseBtn"),
+    offshoreFill: document.getElementById("offshoreFill"),
+    tickerTrack: document.getElementById("tickerTrack")
+  };
+
+  const fmt = n => Math.floor(n).toLocaleString("ru-RU");
+  const stampWords = ["ЗАБЛОКИРОВАНО","ЗАПРЕЩЕНО","ОГРАНИЧЕНО","ПРИЗНАНО НЕЖЕЛАТЕЛЬНЫМ","ЭКСТРЕМИЗМ","НЕ СОГЛАСОВАНО"];
+
+  const MAX_STAMPS = 45;
+  const MAX_LOG = 10;
+
+  function buildTicker(){
+    const shuffled = [...tickerHeadlines].sort(()=>Math.random()-0.5);
+    el.tickerTrack.innerHTML = shuffled.map(t=>`<span>⚠ ${t}</span>`).join("");
+  }
+
+  function renderShop(){
+    el.shopGrid.innerHTML = "";
+    upgrades.forEach(u=>{
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <h3>${u.name}</h3>
+        <p>${u.desc}</p>
+        <div class="row"><span>Куплено: <span class="count">${u.count}</span></span><span>₽${fmt(u.cost)}</span></div>
+        <button data-id="${u.id}" ${state.money < u.cost ? "disabled":""}>Приобрести</button>
+      `;
+      el.shopGrid.appendChild(card);
+    });
+    el.shopGrid.querySelectorAll("button").forEach(btn=>{
+      btn.addEventListener("click", ()=>buy(btn.dataset.id));
+    });
+  }
+
+  function buy(id){
+    const u = upgrades.find(x=>x.id===id);
+    if(!u || state.money < u.cost) return;
+    state.money -= u.cost;
+    u.apply();
+    u.count += 1;
+    u.cost = Math.round(u.baseCost * Math.pow(u.mul, u.count));
+    renderShop();
+    updateStats();
+  }
+
+  function addLog(text){
+    const line = document.createElement("div");
+    line.textContent = text;
+    el.log.insertBefore(line, el.log.firstChild);
+    while(el.log.children.length > MAX_LOG) el.log.removeChild(el.log.lastChild);
+  }
+
+  function addStamp(){
+    const s = document.createElement("div");
+    s.className = "stamp-mark";
+    const r = (Math.random()*40 - 20).toFixed(1);
+    s.style.setProperty("--r", r+"deg");
+    s.style.left = (5 + Math.random()*78) + "%";
+    s.style.top = (5 + Math.random()*68) + "%";
+    s.textContent = stampWords[Math.floor(Math.random()*stampWords.length)];
+    el.stampWall.appendChild(s);
+    while(el.stampWall.children.length > MAX_STAMPS) el.stampWall.removeChild(el.stampWall.firstChild);
+  }
+
+  function updateLevel(){
+    const newLevel = Math.min(12, 1 + Math.floor(state.blockedCount / 12));
+    if(newLevel !== state.level){
+      state.level = newLevel;
+      onLevelUp();
+    }
+  }
+
+  function onLevelUp(){
+    el.rank.textContent = ranks[state.level-1];
+
+    // capped growth so the clerk never gets clipped by the stage
+    const fat = 1 + Math.min((state.level-1) * 0.08, 0.9);
+    el.clerk.style.setProperty("--fat", fat.toFixed(2));
+
+    el.medals.innerHTML = "";
+    for(let i=0;i<Math.min(state.level-1, 12); i++){
+      const m = document.createElement("div");
+      m.className = "medal";
+      el.medals.appendChild(m);
+    }
+
+    el.glasses.style.display = state.level >= 4 ? "block" : "none";
+    el.chain.style.opacity = state.level >= 5 ? "1" : "0";
+
+    [1,2,3].forEach((n,i)=>{
+      const crackEl = document.getElementById("crack"+n);
+      if(state.level >= 5 + i) crackEl.classList.add("show");
+    });
+
+    el.warnText.textContent = warnings[state.level] || "";
+
+    if(state.level === 6){
+      showAchievement(
+        "Внутренняя записка",
+        "«Просьба прекратить блокировать собственный VPN руководства. Повторно. — Бухгалтерия»."
+      );
+    }
+    if(state.level === 9){
+      showAchievement(
+        "Здание не выдержало",
+        "Кабинет №0451 официально признан аварийным. Табличка на двери: «Ведутся работы по повышению устойчивости к количеству премий». Служба продолжается — временно на соседнем этаже, который тоже скоро заблокируют."
+      );
+    }
+    if(state.level === 11){
+      showAchievement(
+        "Погода не согласована",
+        "Ведомство официально потребовало от циклонов, гроз и восходов согласовывать маршрут заранее. Природа заявку не читала."
+      );
+    }
+    if(state.level === 12){
+      showAchievement(
+        "Легенда Роскомнадзора",
+        "Заблокировано практически всё: интернет, воздух в опенспейсе, здравый смысл, прогноз погоды и, кажется, само течение времени. Котёнок из первого рапорта давно забыт — теперь это просто образ жизни ведомства, которое борется с реальностью тем, что объявляет её нежелательной."
+      );
+    }
+  }
+
+  function showAchievement(title, text){
+    el.achTitle.textContent = title;
+    el.achText.textContent = text;
+    el.achOverlay.classList.remove("hidden");
+  }
+
+  function updateStats(){
+    el.money.textContent = fmt(state.money);
+    el.click.textContent = "₽" + fmt(state.clickPower);
+    el.auto.textContent = "₽" + fmt(state.autoIncome);
+    el.count.textContent = fmt(state.blockedCount);
+    const offshorePct = Math.min(100, state.offshore / 50);
+    el.offshoreFill.style.width = offshorePct + "%";
+    document.querySelectorAll(".shop-grid button").forEach(btn=>{
+      const u = upgrades.find(x=>x.id===btn.dataset.id);
+      btn.disabled = state.money < u.cost;
+    });
+  }
+
+  let pulseTimeout = null;
+  function pulse(){
+    let cls = null;
+    if(state.level >= 11) cls = "pulse-3";
+    else if(state.level >= 8) cls = "pulse-2";
+    else if(state.level >= 6) cls = "pulse-1";
+    if(!cls) return;
+    el.app.classList.remove("pulse-1","pulse-2","pulse-3");
+    // force reflow so the animation restarts even if the same class is reused
+    void el.app.offsetWidth;
+    el.app.classList.add(cls);
+    if(state.level >= 11){
+      el.vignette.classList.remove("flash");
+      void el.vignette.offsetWidth;
+      el.vignette.classList.add("flash");
+    }
+  }
+
+  function armStamp(){
+    el.armLeft.classList.remove("stamping");
+    void el.armLeft.offsetWidth;
+    el.armLeft.classList.add("stamping");
+  }
+
+  function doBlock(){
+    const earned = state.clickPower;
+    state.money += earned;
+    state.offshore += earned * 0.3; // "commission" — pure flavor
+    state.blockedCount += 1;
+
+    const pool = state.level >= 8 ? targets.concat(chaosTargets, chaosTargets) : targets;
+    const item = pool[Math.floor(Math.random()*pool.length)];
+    const selfBlock = item.includes("госуслуг") || item.includes("VPN, которым руководство");
+    addLog((selfBlock ? "⚠ СЛУЧАЙНО заблокирован: " : "Заблокирован: ") + item + "  (+₽" + fmt(earned) + ")");
+    addStamp();
+    armStamp();
+    pulse();
+    updateLevel();
+    updateStats();
+  }
+
+  el.blockBtn.addEventListener("click", doBlock);
+
+  setInterval(()=>{
+    if(state.autoIncome > 0){
+      const gained = state.autoIncome / 10;
+      state.money += gained;
+      state.offshore += gained * 0.3;
+      updateStats();
+    }
+  }, 100);
+
+  el.startBtn.addEventListener("click", ()=>{
+    el.introOverlay.classList.add("hidden");
+  });
+  el.achCloseBtn.addEventListener("click", ()=>{
+    el.achOverlay.classList.add("hidden");
+  });
+
+  buildTicker();
+  renderShop();
+  updateStats();
+  onLevelUp();
+})();
+</script>
+
+</body>
+</html>
